@@ -3,13 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rclone backup</title>
-<style>body{font-family:-apple-system,system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;line-height:1.5;color:#222}</style>
+<title>Notes from below zero</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f6f9f' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 12V2.5M12 6.5 9.6 4.3M12 6.5l2.4-2.2'/%3E%3Cpath transform='rotate(60 12 12)' d='M12 12V2.5M12 6.5 9.6 4.3M12 6.5l2.4-2.2'/%3E%3Cpath transform='rotate(120 12 12)' d='M12 12V2.5M12 6.5 9.6 4.3M12 6.5l2.4-2.2'/%3E%3Cpath transform='rotate(180 12 12)' d='M12 12V2.5M12 6.5 9.6 4.3M12 6.5l2.4-2.2'/%3E%3Cpath transform='rotate(240 12 12)' d='M12 12V2.5M12 6.5 9.6 4.3M12 6.5l2.4-2.2'/%3E%3Cpath transform='rotate(300 12 12)' d='M12 12V2.5M12 6.5 9.6 4.3M12 6.5l2.4-2.2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>rclone backup</h1>
-<p>A private, single-user backup tool. It uses <a href="https://rclone.org">rclone</a> to copy files from the owner's own computer into the owner's own Google Drive.</p>
-<p>It is not offered to anyone else and has no other users.</p>
-<p><a href="privacy.html">Privacy policy</a></p>
+<div class="wrap wide">
+
+<h1>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <path d="M12 12V2.5M12 6.5 9.6 4.3M12 6.5l2.4-2.2"/>
+    <path transform="rotate(60 12 12)" d="M12 12V2.5M12 6.5 9.6 4.3M12 6.5l2.4-2.2"/>
+    <path transform="rotate(120 12 12)" d="M12 12V2.5M12 6.5 9.6 4.3M12 6.5l2.4-2.2"/>
+    <path transform="rotate(180 12 12)" d="M12 12V2.5M12 6.5 9.6 4.3M12 6.5l2.4-2.2"/>
+    <path transform="rotate(240 12 12)" d="M12 12V2.5M12 6.5 9.6 4.3M12 6.5l2.4-2.2"/>
+    <path transform="rotate(300 12 12)" d="M12 12V2.5M12 6.5 9.6 4.3M12 6.5l2.4-2.2"/>
+  </svg>
+  Notes from below zero
+</h1>
+
+<figure class="plot">
+  <div id="hull" role="img" aria-label="Rotatable 3-D plot of the Helmholtz free-energy surface of water and sodium chloride at minus 20 degrees Celsius, with its lower convex hull."></div>
+  <figcaption>Water + sodium chloride at &minus;20&nbsp;°C: the Helmholtz free energy and its lower convex hull. Drag to rotate.</figcaption>
+</figure>
+
+<footer>
+  <a href="rclone-backup.html">rclone backup</a> &middot; <a href="privacy.html">Privacy policy</a>
+</footer>
+
+</div>
+<script src="plotly.min.js"></script>
+<script src="hull-data.js"></script>
+<script>
+(function () {
+  var box = document.getElementById('hull');
+  if (!window.Plotly || !window.HULL) { box.textContent = 'The plot could not be loaded.'; return; }
+  var H = window.HULL;
+  var data = H.traces.map(function (t) {
+    var c = Object.assign({}, t);
+    if (c.type === 'mesh3d') { c.x = H.verts.x; c.y = H.verts.y; c.z = H.verts.z; }
+    return c;
+  });
+  var dark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function axis(title, extra) {
+    var ink = css('--text'), a = {
+      title: { text: title, font: { size: 13, color: ink } },
+      tickfont: { size: 11, color: ink }, nticks: 7,
+      showgrid: false, showbackground: false, zeroline: false, showspikes: false,
+      showline: true, mirror: true, linecolor: ink, linewidth: 2,
+      ticks: 'outside', ticklen: 5, tickwidth: 1.5, tickcolor: ink
+    };
+    return Object.assign(a, extra || {});
+  }
+  var LONG = data.map(function (t) { return t.name; });
+  var SHORT = ['liquid a(v, x): all sampled states', 'lower hull: one phase', 'lower hull: two phases',
+               'lower hull: three phases', 'ice (x = 0) and hydrohalite (61.9 wt %)'];
+  function layout() {
+    var narrow = box.clientWidth < 520;
+    data.forEach(function (t, n) { t.name = narrow ? SHORT[n] : LONG[n]; });
+    // the scatter3d line (ice and hydrohalite curves) follows the page's ink color
+    data[data.length - 1].line = { color: css('--text'), width: 4 };
+    var e = H.camera.eye, f = narrow ? 1.32 : 1;
+    var cam = { eye: { x: e.x * f, y: e.y * f, z: e.z * f }, center: H.camera.center };
+    return {
+      height: narrow ? Math.round(box.clientWidth * 1.2) : 600,
+      margin: { l: 0, r: 0, t: 0, b: 0, autoexpand: true },
+      paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { family: FONT, size: 13, color: css('--text') },
+      showlegend: true,
+      legend: { orientation: 'h', x: 0, xanchor: 'left', y: 1, yanchor: 'bottom', itemsizing: 'constant',
+                font: { size: narrow ? 11 : 12, color: css('--muted') }, bgcolor: 'rgba(0,0,0,0)' },
+      hoverlabel: { font: { family: FONT, size: 12 } },
+      scene: {
+        xaxis: axis('x (wt %)'), yaxis: axis('v (cm³/g)'), zaxis: axis('a − plane (kJ/kg)', { range: H.zrange }),
+        camera: (box.layout && box.layout.scene && box.layout.scene.camera) || cam,
+        aspectmode: 'cube', bgcolor: 'rgba(0,0,0,0)', dragmode: 'turntable',
+        domain: { x: [0, 1], y: [0, 1] }
+      }
+    };
+  }
+  var config = { displayModeBar: false, scrollZoom: false, responsive: true };
+  Plotly.newPlot(box, data, layout(), config);
+  if (dark && dark.addEventListener) dark.addEventListener('change', function () { Plotly.react(box, data, layout(), config); });
+  var w = box.clientWidth;
+  window.addEventListener('resize', function () {
+    if (Math.abs(box.clientWidth - w) > 40) { w = box.clientWidth; Plotly.react(box, data, layout(), config); }
+  });
+})();
+</script>
 </body>
 </html>
